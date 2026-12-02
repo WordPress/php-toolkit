@@ -15,6 +15,22 @@ class MarkdownProducerTest extends TestCase {
 		$this->assertEquals( trim( $expected, "\n" ), trim( $producer->produce(), "\n" ) );
 	}
 
+	public function test_frontmatter_metadata_keys_are_quoted() {
+		$producer = new MarkdownProducer(
+			new BlocksWithMetadata(
+				'',
+				array(
+					'Track #' => array( 2 ),
+				)
+			)
+		);
+
+		$this->assertStringContainsString(
+			'"Track #": 2',
+			$producer->produce()
+		);
+	}
+
 	public static function provider_test_conversion() {
 		return array(
 			/*

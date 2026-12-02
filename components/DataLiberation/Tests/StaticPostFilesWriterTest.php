@@ -113,7 +113,7 @@ class StaticPostFilesWriterTest extends TestCase {
 		$this->assertTrue( $this->filesystem->is_file( $expected_path ) );
 		$file_contents = $this->filesystem->get_contents( $expected_path );
 		$this->assertStringContainsString( 'Test Content', $file_contents );
-		$this->assertStringContainsString( 'key: "value"', $file_contents );
+		$this->assertStringContainsString( '"key": "value"', $file_contents );
 	}
 
 	/**

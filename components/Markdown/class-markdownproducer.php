@@ -49,7 +49,7 @@ class MarkdownProducer implements DataFormatProducer {
 		}
 		$frontmatter = '';
 		foreach ( $this->metadata as $key => $value ) {
-			$frontmatter .= "$key: " . json_encode( $value ) . "\n";
+			$frontmatter .= json_encode( (string) $key ) . ': ' . json_encode( $value ) . "\n";
 		}
 		return "---\n$frontmatter---\n\n";
 	}
