@@ -98,30 +98,36 @@ class DataReferenceResolver {
 			$url      = $reference->get_url();
 			$filename = basename( parse_url( $url, PHP_URL_PATH ) );
 
-			$tracked_stream = new SeekableRequestReadStream(
-				$url,
-				array(
-					'client'           => $this->client,
-					'cache_path'       => wp_join_unix_paths( $this->tmp_root, uniqid( 'blueprints_seekable_cache_' ) ),
-					/**
-					 * Use a 100MB buffer to support seek()-ing in the streamed ZIP files.
-					 * To support ZIPs larger than 100MB, we'll need a custom SeekableRequestReadStream that:
-					 *
-					 * * Uses range headers when possible.
-					 * * Buffers data on disk for seeking(), not in memory.
-					 *
-					 * @TODO: Support ZIPs >= 100MB.
-					 */
-					'max_lookbehind_bytes'      => 100 * 1024 * 1024,
-					'progress_tracker' => $progress_tracker,
-					'eagerly_enqueue'  => true,
-				)
-			);
+			$client      = $this->client;
+			$tmp_root    = $this->tmp_root;
+			$open_stream = static function () use ( $url, $client, $tmp_root, $progress_tracker ) {
+				return new SeekableRequestReadStream(
+					$url,
+					array(
+						'client'           => $client,
+						'cache_path'       => wp_join_unix_paths( $tmp_root, uniqid( 'blueprints_seekable_cache_' ) ),
+						/**
+						 * Use a 100MB buffer to support seek()-ing in the streamed ZIP files.
+						 * To support ZIPs larger than 100MB, we'll need a custom SeekableRequestReadStream that:
+						 *
+						 * * Uses range headers when possible.
+						 * * Buffers data on disk for seeking(), not in memory.
+						 *
+						 * @TODO: Support ZIPs >= 100MB.
+						 */
+						'max_lookbehind_bytes'      => 100 * 1024 * 1024,
+						'progress_tracker' => $progress_tracker,
+						'eagerly_enqueue'  => true,
+					)
+				);
+			};
 
 			// @TODO: An intermediate File object that waits for response headers when you access a stream and throws if the response is not ok.
+			// RemoteFile opens the request again when it fails transiently, see RemoteFile::getStream().
 			return new RemoteFile(
-				$tracked_stream,
-				$filename
+				$open_stream(),
+				$filename,
+				array( 'open_stream' => $open_stream )
 			);
 			// TODO: Consider a clearer name. Some not-so-great ballpark ideas:
 			// BlueprintParentPath, BlueprintRootPath, BlueprintContextPath, BlueprintRelativePath.
