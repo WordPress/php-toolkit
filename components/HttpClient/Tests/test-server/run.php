@@ -28,6 +28,34 @@ $server->set_handler( function ( IncomingRequest $request, TcpResponseWriteStrea
 		return;
 	}
 
+	/**
+	 * /flaky/<failures>/<status>/<key>: answers <status> to the first <failures>
+	 * requests for <key>, then 200. /flaky-hits/<key> returns how many requests
+	 * <key> has had, so tests can tell whether a request was retried.
+	 */
+	static $flaky_hits = array();
+	if ( preg_match( '#^/flaky/(\d+)/(\d+)/([\w-]+)$#', $path, $matches ) ) {
+		$key                = $matches[3];
+		$flaky_hits[ $key ] = ( $flaky_hits[ $key ] ?? 0 ) + 1;
+		$failing            = $flaky_hits[ $key ] <= (int) $matches[1];
+		if ( $failing && 'drop' === $query->get( 'failure' ) ) {
+			// Fail the transport instead: close the connection before any response.
+			$response->dangerously_mark_headers_as_sent();
+			stream_socket_shutdown( func_get_arg( 2 ), STREAM_SHUT_RDWR );
+			return;
+		}
+		$response->send_http_code( $failing ? (int) $matches[2] : 200 );
+		$response->send_header( 'Content-Type', 'text/plain' );
+		$response->append_bytes( $failing ? 'Failure' : 'OK ' . $key );
+		return;
+	}
+	if ( preg_match( '#^/flaky-hits/([\w-]+)$#', $path, $matches ) ) {
+		$response->send_http_code( 200 );
+		$response->send_header( 'Content-Type', 'text/plain' );
+		$response->append_bytes( (string) ( $flaky_hits[ $matches[1] ] ?? 0 ) );
+		return;
+	}
+
 	switch ( $scenario ) {
 		case 'echo-method':
 			$response->send_http_code( 200 );
