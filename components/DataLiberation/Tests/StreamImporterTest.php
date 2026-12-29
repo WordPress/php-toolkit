@@ -102,7 +102,7 @@ class StreamImporterTest extends TestCase {
 
 		$entity_reader_factory = function ( $cursor ) {
 			$stream = new RequestReadStream(new Request(
-				'https://raw.githubusercontent.com/wordpress/blueprints/trunk/blueprints/stylish-press/site-content.wxr'
+				'https://raw.githubusercontent.com/wordpress/blueprints/73b50b10bcd1eefd5f5d79fd4c5f173094817fb5/blueprints/stylish-press/site-content.wxr'
 			));
 			return WXREntityReader::create(
 				$stream,
