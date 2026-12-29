@@ -823,7 +823,7 @@ class EntityImporter {
 	protected function process_attachment( $post, $meta ) {
 		if ( ! isset( $post['local_file_path'] ) || ! file_exists( $post['local_file_path'] ) ) {
 			// The file could not be downloaded. Skip this attachment and keep importing the rest.
-			return new WP_Error( 'attachment_processing_error', esc_html__( 'File does not exist', 'wordpress-importer' ) );
+			return new WP_Error( 'attachment_processing_error', 'File does not exist' );
 		}
 
 		// Try to use _wp_attached file for upload folder placement to ensure the same location as the export site
